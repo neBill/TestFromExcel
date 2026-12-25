@@ -169,10 +169,9 @@ if (!fs.existsSync(processed)) {
 // }
 
 export function getDataFromExcel(filePath) {
- // async function getUniqueValuesFromColumn10WithPMInCell(filePath, cellColumnIndex) {
 
   let result = [];
-  const objectsContainer = {};  
+  const objectsContainer = [];  
 
   try {
     // Читаем Excel‑файл
@@ -182,9 +181,7 @@ export function getDataFromExcel(filePath) {
     // Преобразуем лист в массив строк (каждая строка — массив ячеек)
     const data = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
 
-    //const dat = getQ(data, cellColumnIndex )
-    //const uniqueValues = new Set(); 
-   
+    let testsCount = 0
 
     for (let i = 1; i <= data.length; i++) {
 
@@ -197,112 +194,71 @@ export function getDataFromExcel(filePath) {
         // Получаем значение из 3‑го столбца 
         let question = row[3] ? row[3].toString() : "";      
 
-
-        const questionsData = [];
+        // const questionsData = [];
         let answers = [];
 
-        for (let i = 5; i <= 8; i++) {
-          const answer = row[i]?.toString().trim();
+        for (let y = 5; y <= 8; y++) {
+          const answer = row[y]?.toString().trim();
 
           if (answer) {
-            let id = i - 5;
+            let id = y - 5;
             let success = id === 0 ? true : false; 
             let item = {id: id, success : success, text : answer}
             answers.push(item);
           }
         }
 
-        questionsData.push(     
-        {  
-          question: question,
-          answers: answers,
+        // questionsData.push(     
+        //{  
+         // question: question,
+         // answers: answers,
         
-        });
-       
+        // });    
+        
+        let questionsData = {question: question, answers: answers}
 
         // Получаем имя массива — значение из 10‑го столбца 
-        let arrayName = row[10] ? row[10].toString() : "undefined";
+        let arrayName = row[10] ? row[10].toString() : "undefined";  
+        
+        
 
-       
+        
 
-        //const propName = 'username';
-          // const user = {
+        // if (!objectsContainer[arrayName]) {
 
-
-          // };
-
-          // user[arrayName] = {
-          //       //  testTitle : arrayName,
-          //       //  testBody : questionsData
-          // }
-
-          // let obj = {
-
-          //   [arrayName]: arrayName
-
-          // };
-
-                    // Создаём контейнер
-          //const objectsContainer = {};
-
-        if (!objectsContainer[arrayName]) {
-
-          objectsContainer[arrayName] = [];
-        }
-
-        objectsContainer[arrayName].push(questionsData);
-
-          // Добавляем объект с именем из переменной
-          //objectsContainer[arrayName] = arrayName;
-
-          //console.log(objectsContainer);
-          // { user123: { name: 'Анна', age: 25 } }
-
-         // console.log(objectsContainer.user123); // { name: 'Анна', age: 25 }
+        //   objectsContainer[arrayName] = [];
+        //   // console.log(arrayName)
+        //   // console.log(testsCount.toString())
+        //   testsCount++;
 
 
-          // const obj = {
-
-          //   [keyName]: value,
-          //   staticProp: 'I am static'
-
-          // };
-
-
-          
-        //Если массива с таким именем ещё нет, создаём его
-        // if (!result.hasOwnProperty(arrayName)) {
-        //   result[arrayName] = [];
         // }
-        // // Добавляем значение из столбца 3 в соответствующий массив
-        // result[arrayName].push(answers);
 
+        // objectsContainer[arrayName].push(questionsData);
 
+        // Ищем уже существующую группу по имени
+        let found = objectsContainer.find(item => item.testTitle === arrayName);
+
+        if (found) {
           
+          found.testBody.push(questionsData);
 
-         //   test.push(objectsContainer) 
+        } else {
+          // Если нет — создаём новую и добавляем в массив
+          found = { testTitle: arrayName, testId: testsCount, testBody: [] };
+          objectsContainer.push(found);
+          testsCount++;  
 
-        // console.log(test.length)
-
-        // console.log(row)
-
-          // [arrayName] {
-          //     testTitle : arrayName,
-          //     testBody : questionsData
-          // }
+        }
+            
       }
-    
-      
+          
+            
   }
    
 
-    //return objectsContainer
-
-
-
-    
     // Сохранение в .js файл
-    const jsContent = `const test = ${JSON.stringify(objectsContainer, null, 2)}`;
+    const jsContent = `const testBases = ${JSON.stringify(objectsContainer, null, 2)}`;
 
     const jsFileName = 'fulltest.js';
     const jsFilePath = path.join(processed, jsFileName);
@@ -326,7 +282,10 @@ export function getDataFromExcel(filePath) {
 
 }
       
-    
+ /////////////////////////////////////////////////////////////
+ 
+
+
   
 ///////////////////////////////////////////////////////////////////
    

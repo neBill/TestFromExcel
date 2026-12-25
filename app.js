@@ -1,10 +1,10 @@
 import express from 'express';
-import ejs from 'ejs';
+//import ejs from 'ejs';
 import multer from 'multer';
-//import XLSX from 'xlsx';
+
 import path from 'path';
 import fs from 'fs';
-import { parsXlsx } from './parser.js';
+//import { parsXlsx } from './parser.js';
 import { getDataFromExcel } from './multiparser.js';
 import { fileURLToPath } from 'url';
 
@@ -63,18 +63,7 @@ app.post('/upload', upload.single('excelFile'), (req, res) => {
   
 });
 
-// Скачивание обработанного файла
-// app.get('/download/:fileName', (req, res) => {
-//   const fileName = req.params.fileName;
-//   const filePath = path.join(process.cwd(), 'processed', fileName);
 
-//   res.download(filePath, (err) => {
-//     if (err) {
-//       console.error('Ошибка скачивания файла:', err);
-//       res.status(404).send('Файл не найден.');
-//     }
-//   });
-// });
 
 app.get('/download/:fileName', (req, res) => {
   const fileName = req.params.fileName;
