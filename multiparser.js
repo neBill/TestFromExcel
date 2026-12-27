@@ -1,24 +1,7 @@
 import XLSX from 'xlsx';
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
-// import { uploadsDir, processedDir, ensureDirs } from './paths.js';
-
-
-// Эмуляция __dirname для ES Modules
- const __filename = fileURLToPath(import.meta.url);
- const __dirname = path.dirname(__filename);
-
-// Создание папок, если их нет
-const uploads = path.join(__dirname, 'uploads');
-const processed = path.join(__dirname, 'processed');
-
-if (!fs.existsSync(uploads)) {
-  fs.mkdirSync(uploads, { recursive: true });
-}
-if (!fs.existsSync(processed)) {
-  fs.mkdirSync(processed, { recursive: true });
-}
+import { processedDir } from './paths.js';
 
 
 // async function getUniqueValuesFromExcel(filePath, columnIndex) {
@@ -262,7 +245,7 @@ export function getDataFromExcel(filePath) {
     const jsContent = `const testBases = ${JSON.stringify(objectsContainer, null, 2)}`;
 
     const jsFileName = 'fulltest.js';
-    const jsFilePath = path.join(processed, jsFileName);
+    const jsFilePath = path.join(processedDir, jsFileName);
 
     fs.writeFileSync(jsFilePath, jsContent, 'utf-8');
 

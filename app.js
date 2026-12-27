@@ -193,29 +193,15 @@ import path from 'path';
 import fs from 'fs';
 import { getDataFromExcel } from './multiparser.js';
 import { uploadsDir, processedDir, ensureDirs } from './paths.js';
-import { fileURLToPath } from 'url';
-import { dirname, join } from 'path';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
 
 ensureDirs();
 
-
 const app = express();
 
-// На Netlify писать можно только во временную директорию ОС (/tmp)
-const baseTmpDir = process.env.NETLIFY ? os.tmpdir() : process.cwd();
-const uploads = path.join(baseTmpDir, 'uploads');
-const processed = path.join(baseTmpDir, 'processed');
-
-fs.mkdirSync(uploads, { recursive: true });
-fs.mkdirSync(processed, { recursive: true });
-
 app.set('view engine', 'ejs');
-app.set('views', join(__dirname, 'views'));
+app.set('views', path.join(process.cwd(), 'views'));
 
-app.use(express.static(join(__dirname, 'public')));
+app.use(express.static(path.join(process.cwd(), 'public')));
 
 // const storage = multer.diskStorage({
 //   destination: (req, file, cb) => {
@@ -259,7 +245,7 @@ app.get('/download/:fileName', (req, res) => {
     return res.status(400).send('Недопустимое имя файла.');
   }
 
-  const filePath = path.join(processed, cleanFileName);
+  const filePath = path.join(processedDir, cleanFileName);
   if (!fs.existsSync(filePath)) {
     return res.status(404).send('Файл не найден.');
   }
@@ -275,7 +261,7 @@ app.get('/download/:fileName', (req, res) => {
 
 app.get('/download-complete/:fileName', (req, res) => {
   const cleanFileName = path.basename(req.params.fileName);
-  const filePath = path.join(processed, cleanFileName);
+  const filePath = path.join(processedDir, cleanFileName);
 
   fs.unlink(filePath, () => {
     res.redirect('/');
@@ -284,12 +270,12 @@ app.get('/download-complete/:fileName', (req, res) => {
 
 app.get('/files', async (req, res) => {
   try {
-    fs.mkdirSync(processed, { recursive: true });
-    const files = await fs.promises.readdir(processed);
+    fs.mkdirSync(processedDir, { recursive: true });
+    const files = await fs.promises.readdir(processedDir);
 
     const fileStats = await Promise.all(
       files.map(async (fileName) => {
-        const filePath = path.join(processed, fileName);
+        const filePath = path.join(processedDir, fileName);
         const stats = await fs.promises.stat(filePath);
         return {
           name: fileName,
