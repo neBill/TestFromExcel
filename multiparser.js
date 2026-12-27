@@ -2,6 +2,7 @@ import XLSX from 'xlsx';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { uploadsDir, processedDir, ensureDirs } from './paths.js';
 
 
 // Эмуляция __dirname для ES Modules
