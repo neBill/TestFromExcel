@@ -191,8 +191,8 @@ import multer from 'multer';
 import os from 'os';
 import path from 'path';
 import fs from 'fs';
-import { getDataFromExcel } from './multiparser.js';
-import { uploadsDir, processedDir, ensureDirs } from './paths.js';
+import { getDataFromExcel } from './multiparser.mjs';
+import { uploadsDir, processedDir, ensureDirs } from './paths.mjs';
 
 ensureDirs();
 

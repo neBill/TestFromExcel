@@ -1,5 +1,5 @@
 // app.local.js
-import app from './app.js';
+import app from './app.mjs';
 
 const PORT = 5050;
 app.listen(PORT, () => {

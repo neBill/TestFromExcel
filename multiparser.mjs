@@ -1,7 +1,7 @@
 import XLSX from 'xlsx';
 import fs from 'fs';
 import path from 'path';
-import { processedDir } from './paths.js';
+import { processedDir } from './paths.mjs';
 
 
 // async function getUniqueValuesFromExcel(filePath, columnIndex) {
