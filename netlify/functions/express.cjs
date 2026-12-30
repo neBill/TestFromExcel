@@ -1,11 +1,12 @@
-// netlify/functions/express.mjs
-import express from 'express';
-import multer from 'multer';
-import XLSX from 'xlsx';
-import ejs from 'ejs';
-import os from 'os';
-import path from 'path';
-import fs from 'fs';
+// netlify/functions/express.cjs
+const serverless = require('serverless-http');
+const express = require('express');
+const multer = require('multer');
+const XLSX = require('xlsx');
+const ejs = require('ejs');
+const os = require('os');
+const path = require('path');
+const fs = require('fs');
 
 // === Пути ===
 const isLambda = Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.AWS_LAMBDA_RUNTIME_DIR);
@@ -76,101 +77,11 @@ function getDataFromExcel(filePath) {
   }
 }
 
-// === Шаблоны ===
-const templates = {
-  index: `<!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8">
-  <title>Загрузка Excel‑файла</title>
-  <link rel="stylesheet" href="/styles.css">
-</head>
-<body>
-  <div class="container">
-    <h1>Загрузка и обработка Excel‑файла</h1>
-    <form action="/upload" method="post" enctype="multipart/form-data">
-      <input type="file" name="excelFile" accept=".xlsx" required>
-      <button type="submit">Загрузить и обработать</button>
-      <br><br>
-      <a href="/files">Посмотреть созданные файлы</a>
-    </form>
-  </div>
-</body>
-</html>`,
-
-  download: `<!DOCTYPE html>
-<html>
-<head>
-  <title>Файл готов к скачиванию</title>
-  <style>
-    body { font-family: Arial, sans-serif; text-align: center; margin-top: 50px; }
-    .btn { display: inline-block; padding: 10px 20px; background: #007bff; color: white; text-decoration: none; border-radius: 5px; margin: 10px; }
-    .btn:hover { background: #0056b3; }
-  </style>
-</head>
-<body>
-  <h1>Файл готов к скачиванию!</h1>
-  <p>Нажмите кнопку ниже, чтобы скачать файл:</p>
-  <a href="/download/<%= fileName %>" class="btn">Скачать <%= fileName %></a>
-  <br>
-  <a href="/download-complete/<%= fileName %>" class="btn" style="background: #28a745;">Завершить и вернуться на главную</a>
-  <br>
-  <a href="/files" class="btn" style="background: #6c757d;">К списку файлов</a>
-</body>
-</html>`,
-
-  files: `<!DOCTYPE html>
-<html>
-<head>
-  <title>Список файлов</title>
-  <style>
-    body { font-family: Arial, sans-serif; margin: 40px; }
-    .header { text-align: center; margin-bottom: 30px; }
-    .back-btn { display: inline-block; padding: 10px 20px; background: #6c757d; color: white; text-decoration: none; border-radius: 5px; margin-bottom: 20px; }
-    .error { color: red; text-align: center; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
-    th { background-color: #f2f2f2; }
-    tr:nth-child(even) { background-color: #f9f9f9; }
-    .download-btn { padding: 5px 10px; background: #007bff; color: white; text-decoration: none; border-radius: 3px; font-size: 0.9em; }
-  </style>
-</head>
-<body>
-  <div class="header">
-    <h1>Список файлов из папки processed</h1>
-    <a href="/" class="back-btn">← На главную</a>
-  </div>
-  <% if (error) { %>
-    <div class="error"><%= error %></div>
-  <% } else if (files.length === 0) { %>
-    <p>В папке processed пока нет файлов.</p>
-  <% } else { %>
-    <table>
-      <thead>
-        <tr><th>Имя файла</th><th>Размер</th><th>Дата изменения</th><th>Действия</th></tr>
-      </thead>
-      <tbody>
-        <% files.forEach(file => { %>
-          <tr>
-            <td><%= file.name %></td>
-            <td><%= (file.size / 1024).toFixed(2) %> KB</td>
-            <td><%= new Date(file.modified).toLocaleString() %></td>
-            <td><a href="/download/<%= file.name %>" class="download-btn">Скачать</a></td>
-          </tr>
-        <% }) %>
-      </tbody>
-    </table>
-  <% } %>
-</body>
-</html>`
-};
-
 // === Express App ===
 const app = express();
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(process.cwd(), 'views'));
-
 app.use(express.static(path.join(process.cwd(), 'public')));
 
 const storage = multer.diskStorage({
@@ -242,7 +153,6 @@ app.get('/files', async (req, res) => {
 });
 
 // === Netlify Handler ===
-import serverless from 'serverless-http';
-export const handler = serverless(app);
+const handler = serverless(app);
 
-export default app;
+module.exports.handler = handler;
