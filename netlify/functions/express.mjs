@@ -1,12 +1,7 @@
 // netlify/functions/express.mjs
 import http from 'http';
 import URL from 'url';
-import { fileURLToPath, pathToFileURL } from 'url';
-import { dirname, resolve } from 'path';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(dirname(__filename));
-const appPath = resolve(__dirname, '..', 'app.js');
+import { pathToFileURL } from 'url';
 
 // --- Inlined serverless-http (v3) ---
 
@@ -155,15 +150,6 @@ function formatResponse(event, response) {
 
 // --- Handler ---
 
-let appPromise = null;
-
-async function getApp() {
-  if (!appPromise) {
-    appPromise = import(pathToFileURL(appPath).href);
-  }
-  return appPromise;
-}
-
 export const handler = async (event_, context = {}) => {
   const event = event_ || {};
   event.requestContext = event.requestContext || {};
@@ -184,7 +170,9 @@ export const handler = async (event_, context = {}) => {
   const body = requestBody(event);
   const url = requestUrl(event);
 
-  const appModule = await getApp();
+  // Динамический импорт app.js — путь вычисляется при выполнении
+  const appPath = 'file://' + process.cwd().replace(/\\/g, '/') + '/app.js';
+  const appModule = await import(appPath);
   const app = appModule.default;
 
   const req = new ServerlessRequest({ method, headers, body, remoteAddress, url });
