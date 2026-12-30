@@ -1,5 +1,4 @@
 // netlify/functions/express.mjs
-import app from '../../app.js';
 import http from 'http';
 import URL from 'url';
 
@@ -150,7 +149,16 @@ function formatResponse(event, response) {
 
 // --- Handler ---
 
-const options = { requestId: 'x-request-id' };
+let appModule = null;
+
+async function getApp() {
+  if (!appModule) {
+    // Netlify Functions размещаются в .netlify/functions/
+    // app.js в корне проекта — путь ../app.js
+    appModule = await import('../../app.js');
+  }
+  return appModule;
+}
 
 export const handler = async (event_, context = {}) => {
   const event = event_ || {};
@@ -172,13 +180,14 @@ export const handler = async (event_, context = {}) => {
   const body = requestBody(event);
   const url = requestUrl(event);
 
+  const app = (await getApp()).default;
+
   const req = new ServerlessRequest({ method, headers, body, remoteAddress, url });
   req.requestContext = event.requestContext;
   req.apiGateway = { event, context };
 
   const response = new ServerlessResponse({ method });
 
-  // Wait for response to finish
   return new Promise((resolve) => {
     response.once('finish', () => {
       resolve(formatResponse(event, response));
@@ -187,7 +196,6 @@ export const handler = async (event_, context = {}) => {
       resolve(formatResponse(event, response));
     });
 
-    // Call Express
     app(req, response);
   });
 };
