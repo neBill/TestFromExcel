@@ -1,6 +1,12 @@
 // netlify/functions/express.mjs
 import http from 'http';
 import URL from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
+import { dirname, resolve } from 'path';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(dirname(__filename));
+const appPath = resolve(__dirname, '..', 'app.js');
 
 // --- Inlined serverless-http (v3) ---
 
@@ -149,15 +155,13 @@ function formatResponse(event, response) {
 
 // --- Handler ---
 
-let appModule = null;
+let appPromise = null;
 
 async function getApp() {
-  if (!appModule) {
-    // Netlify Functions размещаются в .netlify/functions/
-    // app.js в корне проекта — путь ../app.js
-    appModule = await import('../../app.js');
+  if (!appPromise) {
+    appPromise = import(pathToFileURL(appPath).href);
   }
-  return appModule;
+  return appPromise;
 }
 
 export const handler = async (event_, context = {}) => {
@@ -180,7 +184,8 @@ export const handler = async (event_, context = {}) => {
   const body = requestBody(event);
   const url = requestUrl(event);
 
-  const app = (await getApp()).default;
+  const appModule = await getApp();
+  const app = appModule.default;
 
   const req = new ServerlessRequest({ method, headers, body, remoteAddress, url });
   req.requestContext = event.requestContext;
