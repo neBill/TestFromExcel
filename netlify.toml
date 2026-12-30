@@ -3,7 +3,7 @@
   publish = "public"
 
 [functions]
-  node_bundler = "none"
+  node_bundler = "esbuild"
   directory = "netlify/functions"
 
 [[redirects]]
