@@ -3,7 +3,6 @@ const serverless = require('serverless-http');
 const express = require('express');
 const multer = require('multer');
 const XLSX = require('xlsx');
-const ejs = require('ejs');
 const os = require('os');
 const path = require('path');
 const fs = require('fs');
@@ -79,49 +78,59 @@ function getDataFromExcel(filePath) {
 
 // === Express App ===
 const app = express();
-
-app.set('view engine', 'ejs');
-app.set('views', path.join(process.cwd(), 'views'));
 app.use(express.static(path.join(process.cwd(), 'public')));
 
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    ensureDirs();
-    cb(null, uploadsDir);
-  },
-  filename: (req, file, cb) => {
-    cb(null, `${Date.now()}-${path.basename(file.originalname)}`);
-  }
-});
-
-const upload = multer({ storage });
-
 app.get('/', (req, res) => {
-  res.render('index');
+  res.send(`<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Загрузка Excel‑файла</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="container">
+    <h1>Загрузка и обработка Excel‑файла</h1>
+    <form action="/upload" method="post" enctype="multipart/form-data">
+      <input type="file" name="excelFile" accept=".xlsx" required>
+      <button type="submit">Загрузить и обработать</button>
+      <br><br>
+      <a href="/files">Посмотреть созданные файлы</a>
+    </form>
+  </div>
+</body>
+</html>`);
 });
 
-app.post('/upload', upload.single('excelFile'), (req, res) => {
-  if (!req.file) {
-    return res.status(400).send('Файл не был загружен.');
-  }
+app.post('/upload', multer({ storage: multer.diskStorage({
+  destination: (req, file, cb) => { ensureDirs(); cb(null, uploadsDir); },
+  filename: (req, file, cb) => { cb(null, `${Date.now()}-${path.basename(file.originalname)}`); }
+})}).single('excelFile'), (req, res) => {
+  if (!req.file) return res.status(400).send('Файл не был загружен.');
   const jsFileName = getDataFromExcel(req.file.path);
-  res.render('download', { fileName: jsFileName });
+  res.send(`<!DOCTYPE html>
+<html>
+<head><title>Файл готов</title>
+<style>body{font-family:Arial;text-align:center;margin-top:50px}.btn{display:inline-block;padding:10px 20px;background:#007bff;color:white;text-decoration:none;border-radius:5px;margin:10px}.btn:hover{background:#0056b3}</style>
+</head>
+<body>
+<h1>Файл готов к скачиванию!</h1>
+<a href="/download/${jsFileName}" class="btn">Скачать ${jsFileName}</a>
+<br>
+<a href="/download-complete/${jsFileName}" class="btn" style="background:#28a745">Завершить и вернуться на главную</a>
+<br>
+<a href="/files" class="btn" style="background:#6c757d">К списку файлов</a>
+</body></html>`);
 });
 
 app.get('/download/:fileName', (req, res) => {
   const fileName = req.params.fileName;
   const cleanFileName = path.basename(fileName);
-  if (fileName !== cleanFileName) {
-    return res.status(400).send('Недопустимое имя файла.');
-  }
+  if (fileName !== cleanFileName) return res.status(400).send('Недопустимое имя файла.');
   const filePath = path.join(processedDir, cleanFileName);
-  if (!fs.existsSync(filePath)) {
-    return res.status(404).send('Файл не найден.');
-  }
+  if (!fs.existsSync(filePath)) return res.status(404).send('Файл не найден.');
   const stats = fs.statSync(filePath);
-  if (!stats.isFile()) {
-    return res.status(400).send('Указанный ресурс не является файлом.');
-  }
+  if (!stats.isFile()) return res.status(400).send('Не является файлом.');
   res.setHeader('Content-Type', 'application/javascript');
   res.download(filePath, cleanFileName);
 });
@@ -129,9 +138,7 @@ app.get('/download/:fileName', (req, res) => {
 app.get('/download-complete/:fileName', (req, res) => {
   const cleanFileName = path.basename(req.params.fileName);
   const filePath = path.join(processedDir, cleanFileName);
-  fs.unlink(filePath, () => {
-    res.redirect('/');
-  });
+  fs.unlink(filePath, () => res.redirect('/'));
 });
 
 app.get('/files', async (req, res) => {
@@ -145,14 +152,29 @@ app.get('/files', async (req, res) => {
         return { name: fileName, isFile: stats.isFile(), size: stats.size, modified: stats.mtime };
       })
     );
-    res.render('files', { files: fileStats.filter((item) => item.isFile), error: null });
+    const onlyFiles = fileStats.filter(item => item.isFile);
+    let rows = '';
+    if (onlyFiles.length === 0) {
+      rows = '<p>В папке processed пока нет файлов.</p>';
+    } else {
+      for (const file of onlyFiles) {
+        rows += `<tr><td>${file.name}</td><td>${(file.size/1024).toFixed(2)} KB</td><td>${new Date(file.modified).toLocaleString()}</td><td><a href="/download/${file.name}" class="download-btn">Скачать</a></td></tr>`;
+      }
+    }
+    res.send(`<!DOCTYPE html>
+<html>
+<head><title>Список файлов</title>
+<style>body{font-family:Arial;margin:40px}.header{text-align:center;margin-bottom:30px}.back-btn{display:inline-block;padding:10px 20px;background:#6c757d;color:white;text-decoration:none;border-radius:5px;margin-bottom:20px}.error{color:red;text-align:center}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ddd;padding:12px;text-align:left}th{background-color:#f2f2f2}tr:nth-child(even){background-color:#f9f9f9}.download-btn{padding:5px 10px;background:#007bff;color:white;text-decoration:none;border-radius:3px;font-size:0.9em}</style>
+</head>
+<body>
+<div class="header"><h1>Список файлов</h1><a href="/" class="back-btn">← На главную</a></div>
+<table><thead><tr><th>Имя файла</th><th>Размер</th><th>Дата</th><th>Действия</th></tr></thead><tbody>${rows}</tbody></table>
+</body></html>`);
   } catch (error) {
-    console.error('Ошибка чтения папки processed:', error);
-    res.render('files', { files: [], error: 'Ошибка при чтении папки с файлами.' });
+    console.error('Ошибка:', error);
+    res.send('<p style="color:red;text-align:center">Ошибка при чтении папки с файлами.</p>');
   }
 });
 
-// === Netlify Handler ===
 const handler = serverless(app);
-
 module.exports.handler = handler;
